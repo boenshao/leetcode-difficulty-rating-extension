@@ -62,7 +62,7 @@ const lookupClist = async (id, slug) => {
 const replace = (ratings, title, difficulty, showNA, useClist = false) => {
   if (!title || !difficulty) return;
 
-  let id = title.textContent.split('.')[0];
+  let id = title.textContent.split('.')[0].trim();
 
   if (!ratings[id]) {
     // the slug is the same on leetcode.com and leetcode.cn, the title is not
@@ -108,23 +108,21 @@ const update = async () => {
     replace(ratings, title, difficulty, showNA);
   });
 
-  // new leetcode.com/problems/*/
-  title = document.querySelector('div > a.text-lg.text-label-1.font-medium');
-  difficulty = document.querySelector(
-    'div > div.text-sm.font-medium.capitalize'
-  );
-  replace(ratings, title, difficulty, showNA, clistEnabled);
-
-  // old leetcode.com/problems/*/
-  title = document.querySelector('div[data-cy="question-title"]');
-  difficulty = document.querySelector(
-    'div[diff="easy"],div[diff="medium"],div[diff="hard"]'
-  );
-  replace(ratings, title, difficulty, showNA, clistEnabled);
-
-  // leetcode.cn/problems/*/
-  title = document.querySelector('div[class^="text-title-"]');
-  difficulty = document.querySelector('div[class*="text-difficulty-"]');
+  // current leetcode.com/problems/*/ (2024+ DOM) with fallbacks for older
+  // layouts. The difficulty badge now uses text-difficulty-* (also used on
+  // leetcode.cn), so resolve title/difficulty first and call replace() once
+  // to avoid processing the same difficulty element multiple times.
+  title =
+    document.querySelector('h1[data-e2e-locator="question-title"] a') ||
+    document.querySelector('div > a.text-lg.text-label-1.font-medium') ||
+    document.querySelector('div[data-cy="question-title"]') ||
+    document.querySelector('div[class^="text-title-"]');
+  difficulty =
+    document.querySelector('div[class*="text-difficulty-"]') ||
+    document.querySelector('div > div.text-sm.font-medium.capitalize') ||
+    document.querySelector(
+      'div[diff="easy"],div[diff="medium"],div[diff="hard"]'
+    );
   replace(ratings, title, difficulty, showNA, clistEnabled);
 
   // leetcode.com/problem-list/*/
